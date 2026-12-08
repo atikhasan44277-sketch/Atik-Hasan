@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">TTS</string>
+    <string name="brand_short">TTS KSA</string>
+    <string name="brand_tagline">Noon-style Marketplace for Eastern Province</string>
+    <string name="website_url">https://www.ttsksa.com</string>
+    <string name="website_host">www.ttsksa.com</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_estimator">Flooring</string>
+    <string name="nav_bag">Bag</string>
+    <string name="nav_portal">Web</string>
+
+    <string name="search_hint">Search birthday gifts, baby hampers, flooring...</string>
+    <string name="deliver_to_label">Deliver to</string>
+    <string name="hero_title">Flooring, Home Care &amp; Express Delivery</string>
+    <string name="hero_subtitle">Free in-home flooring estimates, scheduled maintenance &amp; daily essentials in Dammam, Dhahran, Khobar &amp; Saihat.</string>
+    <string name="cta_open_portal">Shop ttsksa.com</string>
+    <string name="cta_estimate_flooring">Flooring Estimator</string>
+
+    <string name="section_categories">Shop by Category</string>
+    <string name="section_pillars">Featured Services</string>
+    <string name="section_standards">Service Standards</string>
+    <string name="section_estimator_title">Flooring Material Estimator</string>
+    <string name="section_saved_quotes">Saved Room Estimates</string>
+    <string name="empty_quotes_title">No saved room estimates yet</string>
+    <string name="empty_quotes_desc">Enter your room length and width above, pick a flooring finish, and save your estimate to compare rooms or share it.</string>
+
+    <string name="bag_title">Order Bag &amp; Tracking</string>
+    <string name="bag_empty_title">Your request bag is empty</string>
+    <string name="bag_empty_desc">Tap + Add on any birthday gift, baby hamper, flooring, or delivery item from Home or Categories to build your order.</string>
+
+    <string name="portal_offline_title">Unable to reach www.ttsksa.com</string>
+    <string name="portal_offline_desc">Check your internet connection or tap Retry to reload the live Time To Service portal.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open_browser">Open in Browser</string>
+    <string name="action_share_site">Share ttsksa.com</string>
+    <string name="action_save_estimate">Save Estimate</string>
+    <string name="action_book_online">Book on ttsksa.com</string>
+    <string name="action_share_quote">Share Quote</string>
+
+    <string name="workspace_customer">Shop</string>
+    <string name="workspace_driver">Delivery Man</string>
+    <string name="workspace_admin">Admin Panel</string>
+
+    <string name="marquee_arabic_same_day">توصيل في نفس اليوم خلال 4–5 ساعات • الدمام • الظهران • الخبر • سيهات • المناطق الأخرى لاحقاً  ✦</string>
+    <string name="marquee_english_same_day">SAME-DAY DELIVERY IN 4–5 HOURS • Dammam, Dhahran, Khobar &amp; Saihat • Other Areas Later  ✦</string>
+</resources>

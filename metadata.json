@@ -1,0 +1,6 @@
+{
+  "name": "TTS",
+  "description": "Home flooring, maintenance, and on-demand delivery platform for Dammam, Dhahran, and Khobar (www.ttsksa.com).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

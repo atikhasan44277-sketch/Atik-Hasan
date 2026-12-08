@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated TTS user profile, default delivery address, and RBAC role (CUSTOMER, DRIVER, ADMIN).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Customer, driver, or admin display name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number for KSA delivery coordination."
+        },
+        "defaultCity": {
+          "type": "string",
+          "enum": ["DAMMAM", "DHAHRAN", "KHOBAR", "SAIHAT", "OTHER_SITES"],
+          "description": "Preferred delivery city."
+        },
+        "defaultAddress": {
+          "type": "string",
+          "description": "Saved neighborhood, street, building, or villa address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CUSTOMER", "DRIVER", "ADMIN"],
+          "description": "Role-based access tier assigned by admin or bootstrapped."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the account/driver is active."
+        },
+        "vehicleInfo": {
+          "type": "string",
+          "description": "Driver vehicle & zone label (optional for customers)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "phone",
+        "defaultCity",
+        "defaultAddress",
+        "role",
+        "active",
+        "vehicleInfo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeliveryOrder": {
+      "title": "DeliveryOrder",
+      "description": "Customer gift, flooring, or service order tracked by Customer, assigned Delivery Man, and Admin.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "description": "Short human-readable order reference (e.g. TTS-482910)."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Authenticated customer UID."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name for doorstep handoff."
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "Customer email address."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Customer phone number for driver call."
+        },
+        "city": {
+          "type": "string",
+          "enum": ["DAMMAM", "DHAHRAN", "KHOBAR", "SAIHAT", "OTHER_SITES"],
+          "description": "Delivery city determining 4-5 hr express vs scheduled later SLA."
+        },
+        "sameDay": {
+          "type": "boolean",
+          "description": "True for Dammam, Dhahran, Khobar, Saihat; false for Other Areas."
+        },
+        "slaLabel": {
+          "type": "string",
+          "description": "Delivery speed promise label."
+        },
+        "deliveryWindow": {
+          "type": "string",
+          "enum": ["EXPRESS_4_5H", "MORNING", "AFTERNOON", "EVENING"],
+          "description": "Requested delivery slot."
+        },
+        "address": {
+          "type": "string",
+          "description": "Full street/villa/district address."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Customer instructions or gift card message."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["COD", "ONLINE"],
+          "description": "Payment mode."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered items/services."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total quantity of items in the order."
+        },
+        "codAmountSar": {
+          "type": "number",
+          "description": "Cash on Delivery or order amount in SAR."
+        },
+        "codCollected": {
+          "type": "boolean",
+          "description": "Whether COD cash has been collected by the delivery man."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"],
+          "description": "Current fulfillment lifecycle state."
+        },
+        "assignedDriverId": {
+          "type": "string",
+          "description": "UID of assigned delivery man (empty string when unassigned)."
+        },
+        "assignedDriverName": {
+          "type": "string",
+          "description": "Display name of assigned delivery man."
+        },
+        "assignedDriverPhone": {
+          "type": "string",
+          "description": "Contact phone of assigned delivery man."
+        },
+        "driverNote": {
+          "type": "string",
+          "description": "Delivery man dispatch/proof note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "deliveredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp set upon delivery completion."
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "city",
+        "sameDay",
+        "slaLabel",
+        "deliveryWindow",
+        "address",
+        "notes",
+        "paymentMethod",
+        "items",
+        "itemCount",
+        "codAmountSar",
+        "codCollected",
+        "status",
+        "assignedDriverId",
+        "assignedDriverName",
+        "assignedDriverPhone",
+        "driverNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DriverCompliance": {
+      "title": "DriverCompliance",
+      "description": "Saudi Arabian legal compliance dossier for drivers (10-digit Iqama/Saudi ID, KSA Driving License number & type, expiry dates, and compressed Iqama photo).",
+      "type": "object",
+      "properties": {
+        "driverId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the driver matching the document ID."
+        },
+        "iqamaNumber": {
+          "type": "string",
+          "description": "10-digit Saudi Iqama (starts with 2) or Saudi National ID (starts with 1)."
+        },
+        "iqamaExpiryIso": {
+          "type": "string",
+          "description": "Iqama / ID expiry date in YYYY-MM-DD format."
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "8-12 digit Saudi Traffic Department driving license number."
+        },
+        "licenseType": {
+          "type": "string",
+          "enum": ["PRIVATE", "PUBLIC_TRANSPORT", "LIGHT_TRUCK", "MOTORCYCLE"],
+          "description": "Saudi driving license class."
+        },
+        "licenseExpiryIso": {
+          "type": "string",
+          "description": "Saudi driving license expiry date in YYYY-MM-DD format."
+        },
+        "iqamaPhotoBase64": {
+          "type": "string",
+          "description": "Scaled JPEG Base64 string of the driver's Iqama photo."
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["PENDING_REVIEW", "APPROVED", "ACTION_REQUIRED"],
+          "description": "Admin verification state (drivers cannot self-approve)."
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Compliance review note set by Admin."
+        },
+        "verifiedByUid": {
+          "type": "string",
+          "description": "UID of Admin who verified the KSA documents."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "driverId",
+        "iqamaNumber",
+        "iqamaExpiryIso",
+        "licenseNumber",
+        "licenseType",
+        "licenseExpiryIso",
+        "iqamaPhotoBase64",
+        "verificationStatus",
+        "adminNote",
+        "verifiedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC roles (Customer, Delivery Man, Admin)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/DeliveryOrder" },
+      "description": "Connected marketplace orders shared across Customer, assigned Delivery Man, and Admin."
+    },
+    "/driver_compliance/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverCompliance" },
+      "description": "Restricted Saudi KSA driver license, Iqama photo, and expiry verification records."
+    }
+  }
+}

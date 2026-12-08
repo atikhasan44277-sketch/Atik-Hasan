@@ -1,0 +1,314 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'atikhasan.44277@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isActiveDriver() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['DRIVER', 'ADMIN'] &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isValidCity(city) {
+      return city in ['DAMMAM', 'DHAHRAN', 'KHOBAR', 'SAIHAT', 'OTHER_SITES'];
+    }
+
+    function isValidWindow(window) {
+      return window in ['EXPRESS_4_5H', 'MORNING', 'AFTERNOON', 'EVENING'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['PENDING', 'ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.uid is string && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 25 &&
+        data.defaultCity is string && isValidCity(data.defaultCity) &&
+        data.defaultAddress is string && data.defaultAddress.size() <= 250 &&
+        data.role in ['CUSTOMER', 'DRIVER', 'ADMIN'] &&
+        data.active is bool &&
+        data.vehicleInfo is string && data.vehicleInfo.size() <= 100;
+    }
+
+    function isValidOrder(data) {
+      return data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 24 &&
+        data.customerId is string && isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.customerEmail is string && data.customerEmail.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 25 &&
+        data.city is string && isValidCity(data.city) &&
+        data.sameDay is bool &&
+        data.slaLabel is string && data.slaLabel.size() >= 3 && data.slaLabel.size() <= 60 &&
+        data.deliveryWindow is string && isValidWindow(data.deliveryWindow) &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.paymentMethod in ['COD', 'ONLINE'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200 &&
+        (data.codAmountSar is int || data.codAmountSar is float) &&
+        data.codAmountSar >= 0 && data.codAmountSar <= 100000 &&
+        data.codCollected is bool &&
+        data.status is string && isValidOrderStatus(data.status) &&
+        data.assignedDriverId is string && data.assignedDriverId.size() <= 128 &&
+        data.assignedDriverName is string && data.assignedDriverName.size() <= 80 &&
+        data.assignedDriverPhone is string && data.assignedDriverPhone.size() <= 25 &&
+        data.driverNote is string && data.driverNote.size() <= 300 &&
+        (!('deliveredAt' in data) || data.deliveredAt == null || (data.deliveredAt is timestamp && data.deliveredAt <= request.time));
+    }
+
+    function isValidDriverTransition(prevStatus, nextStatus) {
+      return nextStatus == prevStatus ||
+        (prevStatus == 'ASSIGNED' && nextStatus in ['PICKED_UP', 'OUT_FOR_DELIVERY']) ||
+        (prevStatus == 'PICKED_UP' && nextStatus in ['OUT_FOR_DELIVERY', 'DELIVERED']) ||
+        (prevStatus == 'OUT_FOR_DELIVERY' && nextStatus == 'DELIVERED');
+    }
+
+    function isValidCompliance(data) {
+      return data.driverId is string && isValidId(data.driverId) &&
+        data.iqamaNumber is string && data.iqamaNumber.matches('^[12][0-9]{9}$') &&
+        data.iqamaExpiryIso is string && data.iqamaExpiryIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.licenseNumber is string && data.licenseNumber.matches('^[0-9]{8,12}$') &&
+        data.licenseType in ['PRIVATE', 'PUBLIC_TRANSPORT', 'LIGHT_TRUCK', 'MOTORCYCLE'] &&
+        data.licenseExpiryIso is string && data.licenseExpiryIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.iqamaPhotoBase64 is string && data.iqamaPhotoBase64.size() >= 32 && data.iqamaPhotoBase64.size() <= 300000 &&
+        data.verificationStatus in ['PENDING_REVIEW', 'APPROVED', 'ACTION_REQUIRED'] &&
+        data.adminNote is string && data.adminNote.size() <= 250 &&
+        data.verifiedByUid is string && data.verifiedByUid.size() <= 128;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll([
+          'uid', 'email', 'displayName', 'phone', 'defaultCity',
+          'defaultAddress', 'role', 'active', 'vehicleInfo', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'defaultCity',
+          'defaultAddress', 'role', 'active', 'vehicleInfo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          (isBootstrappedAdmin() && incoming().role == 'ADMIN' && incoming().active == true) ||
+          (incoming().role == 'CUSTOMER' && incoming().active == true)
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'active', 'vehicleInfo', 'displayName', 'phone',
+              'defaultCity', 'defaultAddress', 'updatedAt'
+            ])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'defaultCity', 'defaultAddress', 'vehicleInfo', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId) && request.auth.uid != userId;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() &&
+        isValidId(orderId) &&
+        (
+          existing().customerId == request.auth.uid ||
+          existing().assignedDriverId == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow list: if isSignedIn() && (
+        existing().customerId == request.auth.uid ||
+        existing().assignedDriverId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().assignedDriverId == '' &&
+        incoming().assignedDriverName == '' &&
+        incoming().assignedDriverPhone == '' &&
+        incoming().codCollected == false &&
+        incoming().keys().hasAll([
+          'orderCode', 'customerId', 'customerName', 'customerEmail', 'customerPhone',
+          'city', 'sameDay', 'slaLabel', 'deliveryWindow', 'address', 'notes',
+          'paymentMethod', 'items', 'itemCount', 'codAmountSar', 'codCollected',
+          'status', 'assignedDriverId', 'assignedDriverName', 'assignedDriverPhone',
+          'driverNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'orderCode', 'customerId', 'customerName', 'customerEmail', 'customerPhone',
+          'city', 'sameDay', 'slaLabel', 'deliveryWindow', 'address', 'notes',
+          'paymentMethod', 'items', 'itemCount', 'codAmountSar', 'codCollected',
+          'status', 'assignedDriverId', 'assignedDriverName', 'assignedDriverPhone',
+          'driverNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().customerId == existing().customerId &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedDriverId', 'assignedDriverName', 'assignedDriverPhone',
+              'codAmountSar', 'codCollected', 'driverNote', 'notes', 'address',
+              'customerPhone', 'city', 'sameDay', 'slaLabel', 'deliveryWindow',
+              'deliveredAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().assignedDriverId == request.auth.uid &&
+            existing().status != 'DELIVERED' &&
+            existing().status != 'CANCELLED' &&
+            isActiveDriver() &&
+            isValidDriverTransition(existing().status, incoming().status) &&
+            (incoming().status != 'DELIVERED' || ('deliveredAt' in incoming() && incoming().deliveredAt is timestamp && incoming().deliveredAt <= request.time)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'codCollected', 'driverNote', 'deliveredAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'PENDING' &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /driver_compliance/{driverId} {
+      allow get: if isSignedIn() && isValidId(driverId) && (
+        (request.auth.uid == driverId && isActiveDriver()) || isAdmin()
+      );
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(driverId) &&
+        incoming().driverId == driverId &&
+        incoming().keys().hasAll([
+          'driverId', 'iqamaNumber', 'iqamaExpiryIso', 'licenseNumber',
+          'licenseType', 'licenseExpiryIso', 'iqamaPhotoBase64',
+          'verificationStatus', 'adminNote', 'verifiedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'driverId', 'iqamaNumber', 'iqamaExpiryIso', 'licenseNumber',
+          'licenseType', 'licenseExpiryIso', 'iqamaPhotoBase64',
+          'verificationStatus', 'adminNote', 'verifiedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCompliance(incoming()) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          (
+            request.auth.uid == driverId &&
+            isActiveDriver() &&
+            incoming().verificationStatus == 'PENDING_REVIEW' &&
+            incoming().verifiedByUid == '' &&
+            incoming().adminNote == ''
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(driverId) &&
+        isValidCompliance(incoming()) &&
+        incoming().driverId == existing().driverId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          (
+            request.auth.uid == driverId &&
+            isActiveDriver() &&
+            incoming().verificationStatus == 'PENDING_REVIEW' &&
+            incoming().verifiedByUid == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'iqamaNumber', 'iqamaExpiryIso', 'licenseNumber', 'licenseType',
+              'licenseExpiryIso', 'iqamaPhotoBase64', 'verificationStatus',
+              'verifiedByUid', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'iqamaNumber', 'iqamaExpiryIso', 'licenseNumber', 'licenseType',
+              'licenseExpiryIso', 'iqamaPhotoBase64', 'verificationStatus',
+              'adminNote', 'verifiedByUid', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(driverId);
+    }
+  }
+}
